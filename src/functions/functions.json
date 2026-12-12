@@ -1,0 +1,32 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/office-js/custom-functions.schema.json",
+  "functions": [
+    {
+      "id": "ASK",
+      "name": "ASK",
+      "description": "Ask an AI model about worksheet values.",
+      "parameters": [
+        {
+          "name": "range",
+          "description": "Worksheet cells to include as context.",
+          "type": "any"
+        },
+        {
+          "name": "prompt",
+          "description": "Instruction sent to the configured AI provider.",
+          "type": "string"
+        },
+        {
+          "name": "model",
+          "description": "Optional model ID or configured alias.",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "string"
+      }
+    }
+  ],
+  "allowCustomDataForDataTypeAny": true
+}
