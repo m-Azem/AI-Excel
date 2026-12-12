@@ -18,4 +18,6 @@ After the workflow succeeds, use `dist/manifest.xml` to sideload or publish the 
 
 In the AI Settings pane, choose Gemini, OpenAI, or Claude, enter that provider's API key, then select **Find models** to list models available to that key. Choose a model and save the settings. `AI.ASK` uses the saved default when its optional model argument is omitted.
 
+To create a named model shortcut, select a discovered model, enter a formula name, and choose **Add to list**. Save settings to activate it, then use the name as the formula's third argument, for example `=AI.ASK(A1:B5,"Summarize","fast")`.
+
 API keys are stored in the Excel add-in's local storage and sent directly from Excel to the provider. Use the add-in only in trusted workbooks.

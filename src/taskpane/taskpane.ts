@@ -164,6 +164,13 @@ async function listAvailableModels(provider: Provider, apiKey: string): Promise<
 function resetAvailableModels(): void {
   const select = getElement<HTMLSelectElement>("available-models");
   select.replaceChildren(new Option("Load models using your API key", ""));
+  updateSelectedModel();
+}
+
+function updateSelectedModel(): void {
+  const model = getElement<HTMLSelectElement>("available-models").value;
+  getElement<HTMLElement>("selected-model").textContent = model || "No model selected";
+  getElement<HTMLButtonElement>("add-selected-alias").disabled = !model;
 }
 
 async function discoverModels(): Promise<void> {
@@ -193,6 +200,7 @@ async function discoverModels(): Promise<void> {
     }
     const currentModel = normalizeModelId(getElement<HTMLInputElement>("default-model").value);
     if (models.some(({ id }) => id === currentModel)) select.value = currentModel;
+    updateSelectedModel();
     setStatus(models.length
       ? `Found ${models.length} models available to this ${keyField.name} API key.`
       : `No models supporting this add-in were found for ${keyField.name}.`, models.length === 0);
@@ -236,17 +244,55 @@ function appendAliasRow(alias = "", model = ""): void {
   getElement<HTMLTableSectionElement>("alias-rows").append(row);
 }
 
+function addSelectedModelAlias(): void {
+  const alias = getElement<HTMLInputElement>("new-alias-name").value.trim().toLowerCase();
+  const model = getElement<HTMLSelectElement>("available-models").value;
+  if (!model) {
+    setStatus("Find and select a model before adding an alias.", true);
+    return;
+  }
+  if (!alias) {
+    setStatus("Enter a name for the selected model.", true);
+    return;
+  }
+
+  const rows = Array.from(getElement<HTMLTableSectionElement>("alias-rows").rows);
+  const duplicate = rows.some((row) =>
+    row.querySelector<HTMLInputElement>("input")?.value.trim().toLowerCase() === alias,
+  );
+  if (duplicate) {
+    setStatus(`The alias "${alias}" already exists. Choose a different name.`, true);
+    return;
+  }
+
+  appendAliasRow(alias, model);
+  getElement<HTMLInputElement>("new-alias-name").value = "";
+  setStatus(`Added "${alias}" for ${model}. Save settings to use it in formulas.`);
+}
+
+function modelProvider(model: string): Provider | undefined {
+  const normalizedModel = normalizeModelId(model).toLowerCase();
+  if (normalizedModel.startsWith("gemini-")) return "GEMINI";
+  if (normalizedModel.startsWith("claude-")) return "CLAUDE";
+  if (/^(gpt-|ft:gpt-|chatgpt-|o1(?:$|-)|o3(?:$|-)|o4(?:$|-))/.test(normalizedModel)) return "OPENAI";
+  return undefined;
+}
+
 function updateModelSuggestion(): void {
   const provider = getElement<HTMLSelectElement>("provider").value as Provider;
   const modelInput = getElement<HTMLInputElement>("default-model");
   const previousSuggestion = modelInput.dataset.suggestion;
   const nextSuggestion = MODEL_SUGGESTIONS[provider];
-  if (!modelInput.value || modelInput.value === previousSuggestion) {
+  const configuredProvider = modelProvider(modelInput.value);
+  if (!modelInput.value || modelInput.value === previousSuggestion || (configuredProvider && configuredProvider !== provider)) {
     modelInput.value = nextSuggestion;
   }
   modelInput.placeholder = nextSuggestion || "Choose a discovered Claude model";
   modelInput.dataset.suggestion = nextSuggestion;
   getElement<HTMLButtonElement>("use-suggestion").disabled = !nextSuggestion;
+  document.querySelectorAll<HTMLElement>("[data-provider-key]").forEach((field) => {
+    field.hidden = field.dataset.providerKey !== provider;
+  });
 }
 
 function loadSettings(): void {
@@ -338,7 +384,9 @@ function initialize(): void {
     getElement<HTMLSelectElement>("available-models").addEventListener("change", (event) => {
       const model = (event.currentTarget as HTMLSelectElement).value;
       if (model) getElement<HTMLInputElement>("default-model").value = model;
+      updateSelectedModel();
     });
+    getElement<HTMLButtonElement>("add-selected-alias").addEventListener("click", addSelectedModelAlias);
     getElement<HTMLButtonElement>("add-alias").addEventListener("click", () => appendAliasRow());
     getElement<HTMLButtonElement>("save").addEventListener("click", saveSettings);
     getElement<HTMLButtonElement>("clear-cache").addEventListener("click", clearCache);

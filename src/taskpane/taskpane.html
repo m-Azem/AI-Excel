@@ -55,35 +55,117 @@
       #status { min-height: 16px; margin: 0; color: #087e53; font-size: 12px; }
       #status.error { color: #b42318; }
       @media (max-width: 340px) { main { padding-right: 13px; padding-left: 13px; } footer { grid-template-columns: 1fr; } .actions { justify-content: flex-end; } }
+
+      :root { color: #17313b; background: #eef4f6; }
+      body { background: #eef4f6; }
+      main { display: grid; gap: 13px; padding: 16px 14px 22px; }
+      [hidden] { display: none !important; }
+      header.hero {
+        display: flex; align-items: center; gap: 13px; margin: 0; padding: 19px 17px;
+        border-radius: 14px; background: linear-gradient(125deg, #123540, #087e8b);
+        color: #fff; box-shadow: 0 5px 14px #12354020;
+      }
+      .brand-mark {
+        display: grid; width: 43px; height: 43px; flex: 0 0 auto; place-items: center;
+        border: 1px solid #ffffff70; border-radius: 12px; background: #ffffff16;
+        font-size: 15px; font-weight: 750; letter-spacing: -.04em;
+      }
+      .hero .eyebrow { color: #b9e8e7; font-size: 10px; }
+      .hero h1 { color: #fff; font-size: 21px; letter-spacing: -.02em; }
+      .hero .intro { margin-top: 5px; color: #e0f0f0; font-size: 12px; }
+      .section {
+        padding: 15px; border: 1px solid #dce7ea; border-radius: 12px;
+        background: #fff; box-shadow: 0 2px 7px #17313b0a;
+      }
+      .section-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 13px; }
+      .section-heading h2 { margin: 0; color: #203a44; font-size: 14px; font-weight: 680; }
+      .step {
+        display: grid; width: 25px; height: 25px; flex: 0 0 auto; place-items: center;
+        border-radius: 8px; background: #e5f4f3; color: #087e8b; font-size: 11px; font-weight: 750;
+      }
+      label { color: #38535d; font-size: 11px; font-weight: 650; }
+      input, select {
+        min-height: 37px; padding: 8px 10px; border-color: #c7d5da; border-radius: 7px;
+        color: #17313b; font-size: 12px;
+      }
+      .field { margin-bottom: 12px; }
+      .model-row, .model-discovery, .alias-form {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end;
+      }
+      .model-row .field, .alias-form .field { margin: 0; }
+      .model-list-field { margin-top: 14px; }
+      button {
+        min-height: 36px; padding: 8px 12px; border-radius: 7px; font-size: 11px; font-weight: 700;
+        transition: background .15s ease, border-color .15s ease, transform .15s ease;
+      }
+      button:hover:not(:disabled) { transform: translateY(-1px); }
+      button:disabled { border-color: #d3dfe2; background: #e7edef; color: #809198; cursor: not-allowed; }
+      button.secondary { border-color: #c7d5da; color: #27434e; }
+      button.secondary:hover:not(:disabled) { border-color: #a7c7cb; background: #f1f8f8; }
+      .hint { color: #687d85; font-size: 10px; line-height: 1.5; }
+      .alias-heading { align-items: center; margin-bottom: 12px; }
+      .alias-heading .section-heading { margin: 0; }
+      .alias-heading button { min-height: 31px; padding: 6px 9px; }
+      .selected-model {
+        display: flex; justify-content: space-between; gap: 8px; margin: 10px 0; padding: 8px 10px;
+        border-radius: 7px; background: #f2f7f8; color: #587079; font-size: 10px;
+      }
+      .selected-model strong { overflow-wrap: anywhere; color: #203a44; font-weight: 650; text-align: right; }
+      .alias-form { margin-bottom: 13px; }
+      .alias-form button { white-space: nowrap; }
+      .alias-table th {
+        padding: 0 6px 7px 0; color: #758890; font-size: 9px; font-weight: 700;
+        text-transform: uppercase; letter-spacing: .04em;
+      }
+      .alias-table td { padding: 5px 6px 5px 0; border-top: 1px solid #edf1f2; color: #38535d; }
+      .alias-table input { min-height: 32px; padding: 6px 7px; font-size: 11px; }
+      .alias-table .remove { border-color: transparent; background: transparent; color: #687d85; }
+      .alias-table .remove:hover:not(:disabled) { border-color: #f3d9d7; background: #fff4f3; color: #b42318; }
+      .formula-example { margin-top: 12px; padding: 10px; border: 1px solid #dcebea; border-radius: 8px; background: #f4f9f8; }
+      .formula-example p { margin: 0 0 6px; color: #557079; font-size: 10px; }
+      code { color: #075d68; font-family: Consolas, "Courier New", monospace; font-size: 10px; overflow-wrap: anywhere; }
+      footer { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 4px 2px 0; border: 0; }
+      #status { font-size: 10px; line-height: 1.4; }
+      @media (max-width: 350px) {
+        main { padding-right: 10px; padding-left: 10px; }
+        .section { padding: 12px; }
+        .model-row, .model-discovery, .alias-form { grid-template-columns: 1fr; }
+      }
     </style>
   </head>
   <body>
     <main>
-      <header>
-        <p class="eyebrow">Excel custom functions</p>
-        <h1>AI Settings</h1>
-        <p class="intro">Choose a provider and model for your worksheet formulas.</p>
+      <header class="hero">
+        <span class="brand-mark" aria-hidden="true">AI</span>
+        <div>
+          <p class="eyebrow">Excel custom functions</p>
+          <h1>AI Settings</h1>
+          <p class="intro">Connect a provider, choose a model, and create formula shortcuts.</p>
+        </div>
       </header>
 
       <section class="section" aria-labelledby="provider-heading">
-        <h2 id="provider-heading">Provider</h2>
+        <div class="section-heading">
+          <span class="step" aria-hidden="true">01</span>
+          <h2 id="provider-heading">Provider &amp; API key</h2>
+        </div>
         <div class="field">
-          <label for="provider">Active provider</label>
+          <label for="provider">Choose provider</label>
           <select id="provider" name="provider">
             <option value="GEMINI">Google Gemini</option>
             <option value="OPENAI">OpenAI</option>
             <option value="CLAUDE">Anthropic Claude</option>
           </select>
         </div>
-        <div class="field">
+        <div class="field" data-provider-key="GEMINI">
           <label for="gemini-key">Gemini API key</label>
           <input id="gemini-key" type="password" autocomplete="off" spellcheck="false" placeholder="Enter Gemini API key" />
         </div>
-        <div class="field">
+        <div class="field" data-provider-key="OPENAI" hidden>
           <label for="openai-key">OpenAI API key</label>
           <input id="openai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Enter OpenAI API key" />
         </div>
-        <div class="field">
+        <div class="field" data-provider-key="CLAUDE" hidden>
           <label for="claude-key">Claude API key</label>
           <input id="claude-key" type="password" autocomplete="off" spellcheck="false" placeholder="Enter Anthropic API key" />
         </div>
@@ -91,15 +173,18 @@
       </section>
 
       <section class="section" aria-labelledby="model-heading">
-        <h2 id="model-heading">Default model</h2>
+        <div class="section-heading">
+          <span class="step" aria-hidden="true">02</span>
+          <h2 id="model-heading">Choose your default model</h2>
+        </div>
         <div class="model-row">
           <div class="field">
-            <label for="default-model">Model ID or alias</label>
+            <label for="default-model">Model ID or saved alias</label>
             <input id="default-model" type="text" autocomplete="off" spellcheck="false" placeholder="gemini-3.5-flash-lite" />
           </div>
           <button id="use-suggestion" class="secondary" type="button">Use suggestion</button>
         </div>
-        <p class="hint">Use a provider model ID or one of your aliases below.</p>
+        <p class="hint">This model is used when a formula does not specify a model.</p>
         <div class="field model-list-field">
           <label for="available-models">Models available to your API key</label>
           <div class="model-discovery">
@@ -108,26 +193,45 @@
             </select>
             <button id="discover-models" class="secondary" type="button">Find models</button>
           </div>
+          <p class="hint">The list is fetched directly from the selected provider using its API key.</p>
         </div>
       </section>
 
       <section class="section" aria-labelledby="aliases-heading">
         <div class="alias-heading">
-          <h2 id="aliases-heading">Model aliases</h2>
-          <button id="add-alias" class="secondary" type="button">Add alias</button>
+          <div class="section-heading">
+            <span class="step" aria-hidden="true">03</span>
+            <h2 id="aliases-heading">Named models</h2>
+          </div>
+          <button id="add-alias" class="secondary" type="button">Add manually</button>
         </div>
+        <div class="selected-model">
+          <span>Selected model</span>
+          <strong id="selected-model" aria-live="polite">No model selected</strong>
+        </div>
+        <div class="alias-form">
+          <div class="field">
+            <label for="new-alias-name">Give it a formula name</label>
+            <input id="new-alias-name" type="text" autocomplete="off" spellcheck="false" placeholder="fast" />
+          </div>
+          <button id="add-selected-alias" type="button" disabled>Add to list</button>
+        </div>
+        <p class="hint">Select a discovered model, enter a short name, then add it to your aliases.</p>
         <table class="alias-table">
           <thead><tr><th scope="col">Alias</th><th scope="col">Model ID</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
           <tbody id="alias-rows"></tbody>
         </table>
-        <p class="hint">Aliases resolve before provider selection. Example: hydrogen → gemini-2.5-pro.</p>
+        <div class="formula-example">
+          <p>Use a saved name as the optional third formula argument:</p>
+          <code>=AI.ASK(A1:B5,"Summarize","fast")</code>
+        </div>
       </section>
 
       <footer>
         <p id="status" role="status" aria-live="polite"></p>
         <div class="actions">
           <button id="clear-cache" class="secondary" type="button">Clear cache</button>
-          <button id="save" type="button">Save</button>
+          <button id="save" type="button">Save settings</button>
         </div>
       </footer>
     </main>
