@@ -38,6 +38,11 @@ const MODEL_SUGGESTIONS: Record<Provider, string> = {
   CLAUDE: "",
 };
 
+const IMAGE_MODEL_SUGGESTIONS = {
+  GEMINI: "gemini-nano-banana-3",
+  OPENAI: "gpt-image-1",
+} as const;
+
 const API_KEY_FIELDS: Record<Provider, { elementId: string; name: string }> = {
   GEMINI: { elementId: "gemini-key", name: "Gemini" },
   OPENAI: { elementId: "openai-key", name: "OpenAI" },
@@ -350,6 +355,145 @@ function updateModelSuggestion(): void {
   });
 }
 
+function updateImageModelSuggestion(): void {
+  const provider = getElement<HTMLSelectElement>("image-provider").value as "GEMINI" | "OPENAI";
+  const modelInput = getElement<HTMLInputElement>("image-model");
+  const previousSuggestion = modelInput.dataset.suggestion;
+  const nextSuggestion = IMAGE_MODEL_SUGGESTIONS[provider];
+  if (!modelInput.value || modelInput.value === previousSuggestion) modelInput.value = nextSuggestion;
+  modelInput.dataset.suggestion = nextSuggestion;
+}
+
+async function generateGeminiImage(prompt: string, model: string, apiKey: string): Promise<string> {
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+      "Api-Revision": "2026-05-20",
+    },
+    body: JSON.stringify({ model, input: prompt }),
+  });
+  const payload: unknown = await response.json().catch(() => undefined);
+  if (!response.ok) {
+    const message = (payload as ApiErrorPayload | undefined)?.error?.message;
+    throw new Error(message ?? `Gemini returned HTTP ${response.status}.`);
+  }
+
+  const result = payload as {
+    output_image?: { data?: string };
+    output?: Array<{ type?: string; data?: string }>;
+  } | undefined;
+  const image = result?.output_image?.data
+    ?? result?.output?.find((part) => part.type === "image")?.data;
+  if (!image) throw new Error("Gemini returned no image data for this prompt.");
+  return image;
+}
+
+async function generateOpenAIImage(prompt: string, model: string, apiKey: string): Promise<string> {
+  const payload = await fetchJson("https://api.openai.com/v1/images/generations", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({ model, prompt, n: 1, size: "1024x1024", output_format: "png" }),
+  }, "OpenAI") as { data?: Array<{ b64_json?: string }> } | undefined;
+  const image = payload?.data?.[0]?.b64_json;
+  if (!image) throw new Error("OpenAI returned no image data for this prompt.");
+  return image;
+}
+
+async function insertImageAtSelection(base64Image: string): Promise<void> {
+  if (!Office.context.requirements.isSetSupported("ExcelApi", "1.9")) {
+    throw new Error("Picture insertion requires ExcelApi 1.9 or later.");
+  }
+  await Excel.run(async (context) => {
+    const range = context.workbook.getSelectedRange();
+    range.load(["left", "top"]);
+    await context.sync();
+    const image = context.workbook.worksheets.getActiveWorksheet().shapes.addImage(base64Image);
+    image.left = range.left;
+    image.top = range.top;
+    image.width = 320;
+    image.height = 320;
+    await context.sync();
+  });
+}
+
+async function generateAndInsertImage(): Promise<void> {
+  const provider = getElement<HTMLSelectElement>("image-provider").value as "GEMINI" | "OPENAI";
+  const prompt = getElement<HTMLTextAreaElement>("image-prompt").value.trim();
+  const model = getElement<HTMLInputElement>("image-model").value.trim();
+  const keyName = provider === "GEMINI" ? "geminiKey" : "openaiKey";
+  if (!prompt) {
+    setStatus("Describe the image you want to generate.", true);
+    return;
+  }
+  if (!model) {
+    setStatus("Enter an image model ID.", true);
+    return;
+  }
+  let apiKey: string;
+  try {
+    apiKey = localStorage.getItem(STORAGE_KEYS[keyName])?.trim() ?? "";
+  } catch {
+    setStatus("The saved API key could not be read. Check browser storage permissions.", true);
+    return;
+  }
+  if (!apiKey) {
+    setStatus(`Save your ${provider === "GEMINI" ? "Gemini" : "OpenAI"} API key in settings first.`, true);
+    return;
+  }
+
+  const button = getElement<HTMLButtonElement>("generate-image");
+  button.disabled = true;
+  setStatus(`Generating an image with ${provider === "GEMINI" ? "Gemini" : "OpenAI"}...`);
+  try {
+    const image = provider === "GEMINI"
+      ? await generateGeminiImage(prompt, model, apiKey)
+      : await generateOpenAIImage(prompt, model, apiKey);
+    await insertImageAtSelection(image);
+    setStatus("Image generated and inserted at the selected cell.");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown image generation error.";
+    setStatus(`Could not generate or insert image: ${message}`, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function insertImageFormula(): Promise<void> {
+  const rawUrl = getElement<HTMLInputElement>("image-url").value.trim();
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    setStatus("Enter a valid public HTTPS image URL.", true);
+    return;
+  }
+  if (url.protocol !== "https:" || url.username || url.password) {
+    setStatus("IMAGE() needs a public HTTPS URL without embedded credentials.", true);
+    return;
+  }
+
+  const button = getElement<HTMLButtonElement>("insert-image-formula");
+  button.disabled = true;
+  try {
+    await Excel.run(async (context) => {
+      const range = context.workbook.getSelectedRange();
+      range.formulas = [[`=IMAGE("${rawUrl.replace(/"/g, '""')}")`]];
+      await context.sync();
+    });
+    setStatus("IMAGE() formula inserted in the selected cell.");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown Excel error.";
+    setStatus(`Could not insert IMAGE() formula: ${message}`, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function loadSettings(): void {
   const provider = localStorage.getItem(STORAGE_KEYS.provider);
   const providerInput = getElement<HTMLSelectElement>("provider");
@@ -426,6 +570,10 @@ function clearCache(): void {
 function initialize(): void {
   try {
     loadSettings();
+    const savedProvider = getElement<HTMLSelectElement>("provider").value;
+    getElement<HTMLSelectElement>("image-provider").value = savedProvider === "OPENAI" ? "OPENAI" : "GEMINI";
+    updateImageModelSuggestion();
+    getElement<HTMLSelectElement>("image-provider").addEventListener("change", updateImageModelSuggestion);
     getElement<HTMLSelectElement>("provider").addEventListener("change", () => {
       updateModelSuggestion();
       resetAvailableModels();
@@ -473,6 +621,8 @@ function initialize(): void {
     getElement<HTMLButtonElement>("add-alias").addEventListener("click", () => appendAliasRow());
     getElement<HTMLButtonElement>("save").addEventListener("click", saveSettings);
     getElement<HTMLButtonElement>("clear-cache").addEventListener("click", clearCache);
+    getElement<HTMLButtonElement>("generate-image").addEventListener("click", () => void generateAndInsertImage());
+    getElement<HTMLButtonElement>("insert-image-formula").addEventListener("click", () => void insertImageFormula());
   } catch {
     setStatus("Settings could not be loaded. Check browser storage permissions.", true);
   }

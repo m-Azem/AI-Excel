@@ -24,11 +24,11 @@
       .section { padding: 17px 0; border-top: 1px solid #dfe5e8; }
       h2 { margin: 0 0 13px; color: #263841; font-size: 14px; font-weight: 650; }
       label { display: block; margin: 0 0 6px; color: #33464f; font-size: 12px; font-weight: 600; }
-      input, select {
+      input, select, textarea {
         width: 100%; min-height: 36px; border: 1px solid #aebbc1; border-radius: 4px;
         background: #fff; color: #202c32; font: inherit; font-size: 13px; padding: 7px 9px;
       }
-      input:focus, select:focus { border-color: #087e8b; outline: 2px solid #087e8b; outline-offset: 1px; }
+      input:focus, select:focus, textarea:focus { border-color: #087e8b; outline: 2px solid #087e8b; outline-offset: 1px; }
       .field { margin-bottom: 14px; }
       .model-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: end; }
       .model-row .field { margin: 0; }
@@ -84,10 +84,11 @@
         border-radius: 8px; background: #e5f4f3; color: #087e8b; font-size: 11px; font-weight: 750;
       }
       label { color: #38535d; font-size: 11px; font-weight: 650; }
-      input, select {
+      input, select, textarea {
         min-height: 37px; padding: 8px 10px; border-color: #c7d5da; border-radius: 7px;
         color: #17313b; font-size: 12px;
       }
+      textarea { min-height: 86px; resize: vertical; line-height: 1.45; }
       .field { margin-bottom: 12px; }
       .model-row, .model-discovery, .alias-form {
         display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end;
@@ -140,6 +141,7 @@
       .selected-model strong { overflow-wrap: anywhere; color: #203a44; font-weight: 650; text-align: right; }
       .alias-form { margin-bottom: 13px; }
       .alias-form button { white-space: nowrap; }
+      .image-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
       .alias-table th {
         padding: 0 6px 7px 0; color: #758890; font-size: 9px; font-weight: 700;
         text-transform: uppercase; letter-spacing: .04em;
@@ -273,6 +275,48 @@
           <p>Use a saved name as the optional third formula argument:</p>
           <code>=AI.ASK(A1:B5,"Summarize","fast")</code>
         </div>
+      </section>
+
+      <section class="section" aria-labelledby="image-heading">
+        <div class="section-heading">
+          <span class="step" aria-hidden="true">04</span>
+          <h2 id="image-heading">Generate and insert an image</h2>
+        </div>
+        <div class="field">
+          <label for="image-provider">Image provider</label>
+          <select id="image-provider">
+            <option value="GEMINI">Google Gemini</option>
+            <option value="OPENAI">OpenAI</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="image-model">Image model</label>
+          <input id="image-model" type="text" autocomplete="off" spellcheck="false" />
+          <p class="hint">Suggested models: gemini-nano-banana-3 or gpt-image-1. Confirm image generation is enabled for your API key.</p>
+        </div>
+        <div class="field">
+          <label for="image-prompt">Describe the image</label>
+          <textarea id="image-prompt" placeholder="A clean, colorful illustration of..."></textarea>
+        </div>
+        <div class="image-actions">
+          <button id="generate-image" type="button">Generate &amp; insert at selected cell</button>
+        </div>
+        <p class="hint">The generated picture is anchored at the selected cell. Claude does not provide image generation.</p>
+      </section>
+
+      <section class="section" aria-labelledby="image-formula-heading">
+        <div class="section-heading">
+          <span class="step" aria-hidden="true">05</span>
+          <h2 id="image-formula-heading">Display a hosted image in a cell</h2>
+        </div>
+        <div class="field">
+          <label for="image-url">Public HTTPS image URL</label>
+          <input id="image-url" type="url" autocomplete="url" spellcheck="false" placeholder="https://example.com/image.png" />
+        </div>
+        <div class="image-actions">
+          <button id="insert-image-formula" class="secondary" type="button">Insert IMAGE() formula</button>
+        </div>
+        <p class="hint">Excel's IMAGE() needs a publicly reachable HTTPS URL. Generated image data is inserted as a picture; this option is for hosted image URLs.</p>
       </section>
 
       <footer>
