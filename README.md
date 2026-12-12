@@ -8,7 +8,7 @@ Install dependencies, then run `npm start` to build and sideload the add-in in E
 
 ## GitHub Pages deployment
 
-The GitHub Actions workflow builds the add-in and deploys `dist/` to GitHub Pages. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The production build rewrites the manifest URLs to:
+The GitHub Actions workflow builds the add-in and deploys `dist/` to GitHub Pages. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The deployed root has a landing page, and the production build rewrites the manifest URLs to:
 
 `https://m-azem.github.io/AI-Excel/`
 
