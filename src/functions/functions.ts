@@ -212,3 +212,9 @@ export async function AI(range: any[][], prompt: string, model?: string): Promis
 export async function ASK(range: any[][], prompt: string, model?: string): Promise<string> {
   return AI(range, prompt, model);
 }
+
+declare const CustomFunctions: {
+  associate(id: string, handler: typeof ASK): void;
+};
+
+CustomFunctions.associate("ASK", ASK);
