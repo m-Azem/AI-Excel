@@ -9,7 +9,8 @@
         {
           "name": "range",
           "description": "Worksheet cells to include as context.",
-          "type": "any"
+          "type": "any",
+          "dimensionality": "matrix"
         },
         {
           "name": "prompt",
