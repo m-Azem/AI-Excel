@@ -44,6 +44,9 @@ const API_KEY_FIELDS: Record<Provider, { elementId: string; name: string }> = {
   CLAUDE: { elementId: "claude-key", name: "Claude" },
 };
 
+let availableModels: AvailableModel[] = [];
+let selectedAvailableModel = "";
+
 function getElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
   if (!element) throw new Error(`Missing taskpane element: ${id}`);
@@ -162,15 +165,70 @@ async function listAvailableModels(provider: Provider, apiKey: string): Promise<
 }
 
 function resetAvailableModels(): void {
-  const select = getElement<HTMLSelectElement>("available-models");
-  select.replaceChildren(new Option("Load models using your API key", ""));
+  availableModels = [];
+  selectedAvailableModel = "";
+  getElement<HTMLInputElement>("model-search").value = "";
+  setModelPickerOpen(false);
+  updateModelPickerLabel();
+  renderAvailableModels();
   updateSelectedModel();
 }
 
 function updateSelectedModel(): void {
-  const model = getElement<HTMLSelectElement>("available-models").value;
+  const model = selectedAvailableModel;
   getElement<HTMLElement>("selected-model").textContent = model || "No model selected";
   getElement<HTMLButtonElement>("add-selected-alias").disabled = !model;
+}
+
+function renderAvailableModels(): void {
+  const options = getElement<HTMLDivElement>("available-model-options");
+  const emptyState = getElement<HTMLParagraphElement>("model-empty-state");
+  const query = getElement<HTMLInputElement>("model-search").value.trim().toLowerCase();
+  const filteredModels = availableModels.filter((model) =>
+    `${model.displayName} ${model.id}`.toLowerCase().includes(query),
+  );
+  options.replaceChildren();
+
+  for (const model of filteredModels) {
+    const option = document.createElement("button");
+    const lifecycle = model.deprecated ? " (deprecated)" : "";
+    option.type = "button";
+    option.className = "model-option";
+    option.textContent = `${model.displayName} — ${model.id}${lifecycle}`;
+    option.setAttribute("aria-pressed", String(model.id === selectedAvailableModel));
+    option.addEventListener("click", () => selectAvailableModel(model.id));
+    options.append(option);
+  }
+
+  emptyState.hidden = filteredModels.length > 0;
+  emptyState.textContent = availableModels.length
+    ? "No models match your search."
+    : "Find models to populate this list.";
+}
+
+function setModelPickerOpen(open: boolean): void {
+  const trigger = getElement<HTMLButtonElement>("available-model-trigger");
+  const popover = getElement<HTMLDivElement>("available-model-popover");
+  popover.hidden = !open;
+  trigger.setAttribute("aria-expanded", String(open));
+  if (open) getElement<HTMLInputElement>("model-search").focus();
+}
+
+function selectAvailableModel(modelId: string): void {
+  selectedAvailableModel = modelId;
+  getElement<HTMLInputElement>("default-model").value = modelId;
+  updateModelPickerLabel();
+  updateSelectedModel();
+  renderAvailableModels();
+  setModelPickerOpen(false);
+  getElement<HTMLButtonElement>("available-model-trigger").focus();
+}
+
+function updateModelPickerLabel(): void {
+  const model = availableModels.find(({ id }) => id === selectedAvailableModel);
+  getElement<HTMLSpanElement>("available-model-trigger-label").textContent = model
+    ? `${model.displayName} — ${model.id}`
+    : "Choose an available model";
 }
 
 async function discoverModels(): Promise<void> {
@@ -192,15 +250,12 @@ async function discoverModels(): Promise<void> {
   try {
     const models = await listAvailableModels(provider, apiKey);
     models.sort((left, right) => left.displayName.localeCompare(right.displayName));
-    const select = getElement<HTMLSelectElement>("available-models");
-    select.replaceChildren(new Option(models.length ? "Select an available model" : "No usable models found", ""));
-    for (const model of models) {
-      const lifecycle = model.deprecated ? " (deprecated)" : "";
-      select.add(new Option(`${model.displayName} — ${model.id}${lifecycle}`, model.id));
-    }
+    availableModels = models;
     const currentModel = normalizeModelId(getElement<HTMLInputElement>("default-model").value);
-    if (models.some(({ id }) => id === currentModel)) select.value = currentModel;
+    selectedAvailableModel = models.some(({ id }) => id === currentModel) ? currentModel : "";
+    updateModelPickerLabel();
     updateSelectedModel();
+    renderAvailableModels();
     setStatus(models.length
       ? `Found ${models.length} models available to this ${keyField.name} API key.`
       : `No models supporting this add-in were found for ${keyField.name}.`, models.length === 0);
@@ -246,7 +301,7 @@ function appendAliasRow(alias = "", model = ""): void {
 
 function addSelectedModelAlias(): void {
   const alias = getElement<HTMLInputElement>("new-alias-name").value.trim().toLowerCase();
-  const model = getElement<HTMLSelectElement>("available-models").value;
+  const model = selectedAvailableModel;
   if (!model) {
     setStatus("Find and select a model before adding an alias.", true);
     return;
@@ -381,10 +436,38 @@ function initialize(): void {
       setStatus("");
     });
     getElement<HTMLButtonElement>("discover-models").addEventListener("click", () => void discoverModels());
-    getElement<HTMLSelectElement>("available-models").addEventListener("change", (event) => {
-      const model = (event.currentTarget as HTMLSelectElement).value;
-      if (model) getElement<HTMLInputElement>("default-model").value = model;
-      updateSelectedModel();
+    const modelPicker = getElement<HTMLDivElement>("model-picker");
+    const modelTrigger = getElement<HTMLButtonElement>("available-model-trigger");
+    const modelOptions = getElement<HTMLDivElement>("available-model-options");
+    modelTrigger.addEventListener("click", () => {
+      setModelPickerOpen(getElement<HTMLDivElement>("available-model-popover").hidden);
+    });
+    getElement<HTMLInputElement>("model-search").addEventListener("input", renderAvailableModels);
+    modelPicker.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        setModelPickerOpen(false);
+        modelTrigger.focus();
+        return;
+      }
+
+      const options = Array.from(modelOptions.querySelectorAll<HTMLButtonElement>(".model-option"));
+      if (event.key === "ArrowDown" && event.target === getElement<HTMLInputElement>("model-search")) {
+        event.preventDefault();
+        options[0]?.focus();
+        return;
+      }
+      const currentIndex = options.indexOf(event.target as HTMLButtonElement);
+      if (currentIndex < 0 || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
+      event.preventDefault();
+      const nextIndex = event.key === "ArrowDown"
+        ? Math.min(currentIndex + 1, options.length - 1)
+        : Math.max(currentIndex - 1, 0);
+      options[nextIndex]?.focus();
+    });
+    document.addEventListener("click", (event) => {
+      if (event.target instanceof Node && !modelPicker.contains(event.target)) {
+        setModelPickerOpen(false);
+      }
     });
     getElement<HTMLButtonElement>("add-selected-alias").addEventListener("click", addSelectedModelAlias);
     getElement<HTMLButtonElement>("add-alias").addEventListener("click", () => appendAliasRow());
