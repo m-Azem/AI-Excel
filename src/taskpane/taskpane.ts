@@ -1,3 +1,5 @@
+import { DEFAULT_GEMINI_MODEL, normalizeModelId } from "../models";
+
 type Provider = "GEMINI" | "OPENAI";
 
 interface ModelAlias {
@@ -16,11 +18,11 @@ const STORAGE_KEYS = {
 
 const DEFAULT_ALIASES: ModelAlias[] = [
   { alias: "hydrogen", model: "gemini-2.5-pro" },
-  { alias: "neon", model: "gemini-2.5-flash" },
+  { alias: "neon", model: DEFAULT_GEMINI_MODEL },
 ];
 
 const MODEL_SUGGESTIONS: Record<Provider, string> = {
-  GEMINI: "gemini-2.5-flash",
+  GEMINI: DEFAULT_GEMINI_MODEL,
   OPENAI: "gpt-4o-mini",
 };
 
@@ -38,7 +40,7 @@ function readAliases(): ModelAlias[] {
     if (!Array.isArray(parsed)) return DEFAULT_ALIASES.map((item) => ({ ...item }));
     return parsed.filter((item): item is ModelAlias =>
       typeof item?.alias === "string" && typeof item?.model === "string",
-    );
+    ).map(({ alias, model }) => ({ alias, model: normalizeModelId(model) }));
   } catch {
     return DEFAULT_ALIASES.map((item) => ({ ...item }));
   }
@@ -98,7 +100,8 @@ function loadSettings(): void {
   providerInput.value = provider === "OPENAI" ? "OPENAI" : "GEMINI";
   getElement<HTMLInputElement>("gemini-key").value = localStorage.getItem(STORAGE_KEYS.geminiKey) ?? "";
   getElement<HTMLInputElement>("openai-key").value = localStorage.getItem(STORAGE_KEYS.openaiKey) ?? "";
-  getElement<HTMLInputElement>("default-model").value = localStorage.getItem(STORAGE_KEYS.defaultModel) ?? "";
+  const defaultModel = localStorage.getItem(STORAGE_KEYS.defaultModel) ?? "";
+  getElement<HTMLInputElement>("default-model").value = normalizeModelId(defaultModel);
 
   const aliases = readAliases();
   (aliases.length ? aliases : [{ alias: "", model: "" }]).forEach(({ alias, model }) => appendAliasRow(alias, model));
@@ -114,7 +117,7 @@ function saveSettings(): void {
   for (const row of aliasRows) {
     const inputs = row.querySelectorAll<HTMLInputElement>("input");
     const alias = inputs[0]?.value.trim().toLowerCase() ?? "";
-    const model = inputs[1]?.value.trim() ?? "";
+    const model = normalizeModelId(inputs[1]?.value ?? "");
     if (!alias && !model) continue;
     if (!alias || !model) {
       setStatus("Each alias needs both a name and a model ID.", true);
@@ -133,7 +136,7 @@ function saveSettings(): void {
     localStorage.setItem(STORAGE_KEYS.provider, provider);
     localStorage.setItem(STORAGE_KEYS.geminiKey, getElement<HTMLInputElement>("gemini-key").value.trim());
     localStorage.setItem(STORAGE_KEYS.openaiKey, getElement<HTMLInputElement>("openai-key").value.trim());
-    localStorage.setItem(STORAGE_KEYS.defaultModel, defaultModel || MODEL_SUGGESTIONS[provider]);
+    localStorage.setItem(STORAGE_KEYS.defaultModel, normalizeModelId(defaultModel || MODEL_SUGGESTIONS[provider]));
     localStorage.setItem(STORAGE_KEYS.aliases, JSON.stringify(aliases));
     setStatus("Settings saved.");
   } catch {

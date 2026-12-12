@@ -1,3 +1,5 @@
+import { DEFAULT_GEMINI_MODEL, normalizeModelId } from "../models";
+
 type Provider = "GEMINI" | "OPENAI";
 
 interface ResolvedModel {
@@ -55,8 +57,8 @@ function resolveModel(modelArgument?: string): ResolvedModel {
   const explicitModel = typeof modelArgument === "string" && modelArgument.trim().length > 0;
   const activeProvider = storageGet("ai_provider") === "OPENAI" ? "OPENAI" : "GEMINI";
   const configuredModel = explicitModel ? modelArgument!.trim() : storageGet("ai_default_model")?.trim();
-  const requestedModel = configuredModel || (activeProvider === "OPENAI" ? "gpt-4o-mini" : "gemini-2.5-flash");
-  const model = readAliases()[requestedModel.toLowerCase()] ?? requestedModel;
+  const requestedModel = configuredModel || (activeProvider === "OPENAI" ? "gpt-4o-mini" : DEFAULT_GEMINI_MODEL);
+  const model = normalizeModelId(readAliases()[requestedModel.toLowerCase()] ?? requestedModel);
 
   if (!explicitModel) return { provider: activeProvider, model };
 
