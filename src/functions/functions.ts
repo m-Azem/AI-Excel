@@ -1,6 +1,6 @@
 import { DEFAULT_GEMINI_MODEL, normalizeModelId } from "../models";
 
-type Provider = "GEMINI" | "OPENAI";
+type Provider = "GEMINI" | "OPENAI" | "CLAUDE";
 
 interface ResolvedModel {
   provider: Provider;
@@ -55,15 +55,20 @@ function readAliases(): Record<string, string> {
 
 function resolveModel(modelArgument?: string): ResolvedModel {
   const explicitModel = typeof modelArgument === "string" && modelArgument.trim().length > 0;
-  const activeProvider = storageGet("ai_provider") === "OPENAI" ? "OPENAI" : "GEMINI";
+  const storedProvider = storageGet("ai_provider");
+  const activeProvider: Provider = storedProvider === "OPENAI" || storedProvider === "CLAUDE"
+    ? storedProvider
+    : "GEMINI";
   const configuredModel = explicitModel ? modelArgument!.trim() : storageGet("ai_default_model")?.trim();
-  const requestedModel = configuredModel || (activeProvider === "OPENAI" ? "gpt-4o-mini" : DEFAULT_GEMINI_MODEL);
+  const requestedModel = configuredModel
+    || (activeProvider === "OPENAI" ? "gpt-4o-mini" : activeProvider === "GEMINI" ? DEFAULT_GEMINI_MODEL : "");
   const model = normalizeModelId(readAliases()[requestedModel.toLowerCase()] ?? requestedModel);
 
   if (!explicitModel) return { provider: activeProvider, model };
 
   const normalizedModel = model.toLowerCase();
-  if (/^(gpt-|o1(?:$|-)|o3(?:$|-)|o4(?:$|-))/.test(normalizedModel)) {
+  if (normalizedModel.startsWith("claude-")) return { provider: "CLAUDE", model };
+  if (/^(gpt-|ft:gpt-|chatgpt-|o1(?:$|-)|o3(?:$|-)|o4(?:$|-))/.test(normalizedModel)) {
     return { provider: "OPENAI", model };
   }
   if (normalizedModel.startsWith("gemini-")) return { provider: "GEMINI", model };
@@ -166,6 +171,32 @@ async function postOpenAI(model: string, prompt: string, data: string, apiKey: s
   return text;
 }
 
+async function postClaude(model: string, prompt: string, data: string, apiKey: string): Promise<string> {
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 1024,
+      messages: [{ role: "user", content: `Instruction:\n${prompt}\n\nWorksheet data:\n${data || "(no non-empty cells)"}` }],
+    }),
+  });
+  const payload: unknown = await response.json().catch(() => undefined);
+  if (!response.ok) {
+    if (response.status === 429) throw new Error("Claude rate limit reached. Wait a moment and try again.");
+    throw new Error(errorMessage(payload) ?? `Claude returned HTTP ${response.status}.`);
+  }
+  const content = (payload as { content?: Array<{ type?: string; text?: string }> } | undefined)?.content;
+  const text = content?.filter((block) => block.type === "text").map((block) => block.text ?? "").join("").trim();
+  if (!text) throw new Error("Claude returned no text for this request.");
+  return text;
+}
+
 /**
  * Runs an AI prompt against the supplied worksheet values.
  * @param range The worksheet cells to include as context.
@@ -176,9 +207,14 @@ async function postOpenAI(model: string, prompt: string, data: string, apiKey: s
 export async function AI(range: any[][], prompt: string, model?: string): Promise<string> {
   const { provider, model: activeModel } = resolveModel(model);
   const serializedRange = serializeRange(range);
-  const apiKey = storageGet(provider === "GEMINI" ? "ai_gemini_key" : "ai_openai_key");
+  if (!activeModel) return "Choose an available Claude model in AI Settings before using the formula.";
+
+  const apiKeyKey = provider === "GEMINI"
+    ? "ai_gemini_key"
+    : provider === "OPENAI" ? "ai_openai_key" : "ai_claude_key";
+  const providerName = provider === "GEMINI" ? "Gemini" : provider === "OPENAI" ? "OpenAI" : "Claude";
+  const apiKey = storageGet(apiKeyKey);
   if (!apiKey) {
-    const providerName = provider === "GEMINI" ? "Gemini" : "OpenAI";
     return `${providerName} API key is missing. Open AI Settings and add your ${providerName} API key.`;
   }
 
@@ -194,7 +230,9 @@ export async function AI(range: any[][], prompt: string, model?: string): Promis
   try {
     const result = provider === "GEMINI"
       ? await postGemini(activeModel, prompt, serializedRange, apiKey)
-      : await postOpenAI(activeModel, prompt, serializedRange, apiKey);
+      : provider === "OPENAI"
+        ? await postOpenAI(activeModel, prompt, serializedRange, apiKey)
+        : await postClaude(activeModel, prompt, serializedRange, apiKey);
     storeCachedResponse(cacheKey, result);
     return result;
   } catch (error) {

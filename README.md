@@ -13,3 +13,9 @@ The GitHub Actions workflow builds the add-in and deploys `dist/` to GitHub Page
 `https://m-azem.github.io/AI-Excel/`
 
 After the workflow succeeds, use `dist/manifest.xml` to sideload or publish the hosted add-in. Keep `manifest.xml` for local debugging.
+
+## Configure providers and models
+
+In the AI Settings pane, choose Gemini, OpenAI, or Claude, enter that provider's API key, then select **Find models** to list models available to that key. Choose a model and save the settings. `AI.ASK` uses the saved default when its optional model argument is omitted.
+
+API keys are stored in the Excel add-in's local storage and sent directly from Excel to the provider. Use the add-in only in trusted workbooks.

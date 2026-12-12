@@ -32,6 +32,8 @@
       .field { margin-bottom: 14px; }
       .model-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: end; }
       .model-row .field { margin: 0; }
+      .model-discovery { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+      .model-list-field { margin-top: 14px; }
       button { min-height: 34px; border: 1px solid #087e8b; border-radius: 4px; background: #087e8b; color: #fff; font: inherit; font-size: 12px; font-weight: 600; padding: 7px 12px; cursor: pointer; }
       button:hover { background: #066b76; }
       button:focus-visible { outline: 2px solid #17252d; outline-offset: 2px; }
@@ -70,6 +72,7 @@
           <select id="provider" name="provider">
             <option value="GEMINI">Google Gemini</option>
             <option value="OPENAI">OpenAI</option>
+            <option value="CLAUDE">Anthropic Claude</option>
           </select>
         </div>
         <div class="field">
@@ -80,6 +83,11 @@
           <label for="openai-key">OpenAI API key</label>
           <input id="openai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Enter OpenAI API key" />
         </div>
+        <div class="field">
+          <label for="claude-key">Claude API key</label>
+          <input id="claude-key" type="password" autocomplete="off" spellcheck="false" placeholder="Enter Anthropic API key" />
+        </div>
+        <p class="hint">API keys are stored in this Excel session and sent directly to the selected provider. Use only in trusted workbooks.</p>
       </section>
 
       <section class="section" aria-labelledby="model-heading">
@@ -92,6 +100,15 @@
           <button id="use-suggestion" class="secondary" type="button">Use suggestion</button>
         </div>
         <p class="hint">Use a provider model ID or one of your aliases below.</p>
+        <div class="field model-list-field">
+          <label for="available-models">Models available to your API key</label>
+          <div class="model-discovery">
+            <select id="available-models">
+              <option value="">Load models using your API key</option>
+            </select>
+            <button id="discover-models" class="secondary" type="button">Find models</button>
+          </div>
+        </div>
       </section>
 
       <section class="section" aria-labelledby="aliases-heading">
